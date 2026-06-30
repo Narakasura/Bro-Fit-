@@ -395,7 +395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ----------------------------------------------------
   useEffect(() => {
     if (isMockMode) {
-      if (!user) loginAsDemo('brad');
+      setLoading(false);
       return;
     }
 
@@ -688,7 +688,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (auth) {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      provider.addScope('https://www.googleapis.com/auth/fitness.activity.read');
+      provider.addScope('https://www.googleapis.com/auth/fitness.body.read');
+      
+      const result = await signInWithPopup(auth, provider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      const token = credential?.accessToken;
+      
+      if (token && db) {
+        await updateDoc(doc(db, 'users', result.user.uid), {
+          googleAccessToken: token,
+          lastSyncSource: 'google_fit'
+        } as any);
+      }
     }
   };
 
